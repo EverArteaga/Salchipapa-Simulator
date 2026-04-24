@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥔 Salchipapa Simulator</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #f5e6d0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #game {
+            font-family: 'Nunito', sans-serif;
+            min-height: 580px;
+            width: 100%;
+            max-width: 680px;
+            position: relative;
+            overflow: hidden;
+            background: #FFF8F0;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(200, 100, 30, 0.15);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #FF6B35 0%, #F7C59F 100%);
+            padding: 18px 24px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .title {
+            font-family: 'Baloo 2', cursive;
+            font-size: 26px;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+        }
+
+        .step-badge {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .scene {
+            display: none;
+            padding: 24px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .scene.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .scene-title {
+            font-family: 'Baloo 2', cursive;
+            font-size: 20px;
+            font-weight: 600;
+            color: #C44B00;
+            margin-bottom: 6px;
+            padding-top: 4px;
+        }
+
+        .scene-desc {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .kitchen {
+            background: #FFF3E8;
+            border-radius: 16px;
+            border: 2px solid #FFD6B0;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            min-height: 220px;
+        }
+
+        .ingredient-shelf {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 110px;
+        }
+
+        .ingredient-btn {
+            background: #fff;
+            border: 2px solid #FFB87A;
+            border-radius: 12px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #B05500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .ingredient-btn:hover {
+            background: #FFEEDD;
+            transform: scale(1.04);
+        }
+
+        .ingredient-btn:active {
+            transform: scale(0.97);
+        }
+
+        .ingredient-btn.used {
+            opacity: 0.45;
+            pointer-events: none;
+        }
+
+        .work-area {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .cutting-board {
+            background: #D4A373;
+            border-radius: 12px;
+            border: 3px solid #A07048;
+            padding: 14px;
+            min-height: 90px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            position: relative;
+        }
+
+        .cutting-board::before {
+            content: '🔪 tabla de cortar';
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 11px;
+            color: #7a5530;
+            font-weight: 600;
+        }
+
+        .food-item {
+            font-size: 24px;
+            animation: pop 0.3s ease;
+            display: inline-block;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0);
+            }
+
+            70% {
+                transform: scale(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #999;
+            font-style: italic;
+            text-align: center;
+            padding: 6px;
+        }
+
+        .btn-next {
+            display: block;
+            width: 100%;
+            margin-top: 18px;
+            background: #FF6B35;
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 14px 24px;
+            font-family: 'Baloo 2', cursive;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-next:hover {
+            background: #E55A25;
+            transform: translateY(-2px);
+        }
+
+        .btn-next:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-bar {
+            height: 5px;
+            background: #FFD6B0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FF6B35, #F7C59F);
+            transition: width 0.5s ease;
+        }
+
+        .timing-game {
+            text-align: center;
+        }
+
+        .fry-meter-wrap {
+            background: #222;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        .fry-label {
+            color: #FFB87A;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .fry-bar-outer {
+            background: #444;
+            border-radius: 30px;
+            height: 28px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .fry-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 30px;
+            transition: background 0.1s;
+        }
+
+        .fry-zone {
+            position: absolute;
+            top: 4px;
+            height: 20px;
+            background: rgba(0, 255, 100, 0.3);
+            border: 2px solid #00ff64;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .fry-btn {
+            margin-top: 14px;
+            padding: 12px 36px;
+            font-family: 'Baloo 2', cursive;
+            font-size: 16px;
+            font-weight: 700;
+            background: #FF6B35;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .fry-btn:hover {
+            background: #e05520;
+        }
+
+        .fry-result {
+            font-size: 24px;
+            margin-top: 10px;
+            min-height: 40px;
+        }
+
+        .plate-scene {
+            text-align: center;
+        }
+
+        .toppings {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 16px 0;
+        }
+
+        .topping-btn {
+            background: #fff;
+            border: 2px solid #FFB87A;
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-size: 22px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .topping-btn:hover {
+            transform: scale(1.1);
+            background: #FFF3E8;
+        }
+
+        .topping-btn.selected {
+            border-color: #FF6B35;
+            background: #FFE8D8;
+        }
+
+        .topping-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: #FF6B35;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .final-plate {
+            background: #FFF3E8;
+            border-radius: 50%;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            border: 4px solid #FFD6B0;
+            flex-wrap: wrap;
+            overflow: hidden;
+            line-height: 1.1;
+            box-shadow: 0 4px 18px rgba(255, 107, 53, 0.13);
+        }
+
+        .score-bar {
+            background: #FFF3E8;
+            border-radius: 14px;
+            padding: 14px 20px;
+            border: 2px solid #FFD6B0;
+            margin-top: 14px;
+            display: flex;
+            gap: 18px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-num {
+            font-family: 'Baloo 2', cursive;
+            font-size: 28px;
+            font-weight: 800;
+            color: #FF6B35;
+        }
+
+        .score-lbl {
+            font-size: 11px;
+            color: #aaa;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .restart-btn {
+            background: none;
+            border: 2px solid #FF6B35;
+            color: #FF6B35;
+            border-radius: 14px;
+            padding: 10px 28px;
+            font-family: 'Baloo 2', cursive;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 14px;
+            transition: all 0.2s;
+            display: block;
+            width: 100%;
+        }
+
+        .restart-btn:hover {
+            background: #FF6B35;
+            color: #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="game">
+        <div class="header">
+            <div class="title">🥔 Salchipapa Simulator - Feliz cumpleaños mototaxi</div>
+            <div class="step-badge" id="stepBadge">Paso 1/5</div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:20%"></div>
+        </div>
+
+        <!-- PASO 1: Reunir ingredientes -->
+        <div class="scene active" id="scene1">
+            <div class="scene-title">🛒 Paso 1: Elige los ingredientes</div>
+            <div class="scene-desc">Haz clic en los ingredientes que necesitas para la salchipapa clásica.</div>
+            <div class="kitchen">
+                <div class="ingredient-shelf">
+                    <button class="ingredient-btn" onclick="addIngredient('papa','🥔 Papas')">🥔 Papas</button>
+                    <button class="ingredient-btn" onclick="addIngredient('salchicha','🌭 Salchichas')">🌭
+                        Salchichas</button>
+                    <button class="ingredient-btn" onclick="addIngredient('aceite','🫙 Aceite')">🫙 Aceite</button>
+                    <button class="ingredient-btn" onclick="addIngredient('sal','🧂 Sal')">🧂 Sal</button>
+                    <button class="ingredient-btn" onclick="wrongIngredient(this)">🍰 Torta</button>
+                    <button class="ingredient-btn" onclick="wrongIngredient(this)">🐟 Pescado</button>
+                </div>
+                <div class="work-area">
+                    <div style="font-size:13px;font-weight:600;color:#B05500;margin-bottom:4px;">Ingredientes
+                        seleccionados:</div>
+                    <div id="basketArea"
+                        style="background:#fff;border-radius:10px;border:2px dashed #FFB87A;min-height:80px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                        <span style="color:#ccc;font-size:13px;" id="emptyBasket">¡Elige 4 ingredientes clave!</span>
+                    </div>
+                    <div class="hint" id="s1hint">Necesitas 4 ingredientes principales</div>
+                </div>
+            </div>
+            <button class="btn-next" id="nextBtn1" disabled onclick="goTo(2)">Continuar ➜</button>
+        </div>
+
+        <!-- PASO 2: Pelar y cortar -->
+        <div class="scene" id="scene2">
+            <div class="scene-title">🔪 Paso 2: Pelar y cortar</div>
+            <div class="scene-desc">Haz clic en cada ingrediente para cortarlo en la tabla.</div>
+            <div class="kitchen">
+                <div class="ingredient-shelf">
+                    <button class="ingredient-btn" id="cutPapa" onclick="cutItem(this,'papa','🥔','🍟')">🥔
+                        Papas</button>
+                    <button class="ingredient-btn" id="cutSalchicha" onclick="cutItem(this,'salchicha','🌭','🍡')">🌭
+                        Salchichas</button>
+                </div>
+                <div class="work-area">
+                    <div class="cutting-board" id="cuttingBoard">
+                        <span style="color:#9a7050;font-size:12px;" id="emptyBoard">Haz clic en los ingredientes para
+                            cortarlos</span>
+                    </div>
+                    <div class="hint" id="s2hint">Corta las papas en bastones y las salchichas en rodajas</div>
+                </div>
+            </div>
+            <button class="btn-next" id="nextBtn2" disabled onclick="goTo(3)">Continuar ➜</button>
+        </div>
+
+        <!-- PASO 3: Freír - mini juego de timing -->
+        <div class="scene" id="scene3">
+            <div class="scene-title">🔥 Paso 3: ¡A freír!</div>
+            <div class="scene-desc">Detén la barra en la zona verde para freír perfectamente. ¡3 intentos!</div>
+            <div class="timing-game">
+                <div class="fry-meter-wrap">
+                    <div class="fry-label">Temperatura del aceite</div>
+                    <div class="fry-bar-outer" id="fryBarOuter">
+                        <div class="fry-bar-fill" id="fryBarFill"></div>
+                        <div class="fry-zone" id="fryZone" style="left:55%;width:22%"></div>
+                    </div>
+                </div>
+                <div class="fry-result" id="fryResult"></div>
+                <div style="font-size:13px;color:#999;margin-bottom:8px;" id="fryTries">Intentos restantes: <b
+                        id="triesLeft">3</b></div>
+                <button class="fry-btn" id="fryBtn" onclick="startOrStop()">▶ Comenzar</button>
+            </div>
+            <button class="btn-next" id="nextBtn3" disabled onclick="goTo(4)">Continuar ➜</button>
+        </div>
+
+        <!-- PASO 4: Aderezar -->
+        <div class="scene" id="scene4">
+            <div class="scene-title">🧴 Paso 4: ¡Pon los aderezos!</div>
+            <div class="scene-desc">Elige los aderezos que quieres en tu salchipapa. ¡Combínalos a tu gusto!</div>
+            <div class="plate-scene">
+                <div class="final-plate" id="plate4">🍟🌭</div>
+                <div class="toppings">
+                    <button class="topping-btn" onclick="addTopping(this,'🍅','Kétchup')" title="Kétchup">🍅<div
+                            style="font-size:10px;font-weight:600;color:#B05500;margin-top:2px;">Kétchup</div></button>
+                    <button class="topping-btn" onclick="addTopping(this,'🌿','Cilantro')" title="Cilantro">🌿<div
+                            style="font-size:10px;font-weight:600;color:#B05500;margin-top:2px;">Cilantro</div></button>
+                    <button class="topping-btn" onclick="addTopping(this,'🧄','Ajo')" title="Ajo">🧄<div
+                            style="font-size:10px;font-weight:600;color:#B05500;margin-top:2px;">Ajo</div></button>
+                    <button class="topping-btn" onclick="addTopping(this,'🥚','Huevo')" title="Huevo frito">🥚<div
+                            style="font-size:10px;font-weight:600;color:#B05500;margin-top:2px;">Huevo</div></button>
+                    <button class="topping-btn" onclick="addTopping(this,'🧀','Queso')" title="Queso">🧀<div
+                            style="font-size:10px;font-weight:600;color:#B05500;margin-top:2px;">Queso</div></button>
+                    <button class="topping-btn" onclick="addTopping(this,'🌶️','Picante')" title="Salsa picante">🌶️<div
+                            style="font-size:10px;font-weight:600;color:#B05500;margin-top:2px;">Picante</div></button>
+                </div>
+                <div style="font-size:13px;color:#aaa;">Seleccionados: <span id="toppingCount">0</span></div>
+            </div>
+            <button class="btn-next" id="nextBtn4" onclick="goTo(5)">¡Servir! 🍽️</button>
+        </div>
+
+        <!-- PASO 5: Resultado final -->
+        <div class="scene" id="scene5">
+            <div class="scene-title" style="text-align:center;">🎉 ¡Tu salchipapa está lista!</div>
+            <div class="plate-scene">
+                <div class="final-plate" id="finalPlate" style="font-size:36px;width:180px;height:180px;"></div>
+                <div id="plateName"
+                    style="font-family:'Baloo 2',cursive;font-size:20px;color:#FF6B35;font-weight:800;margin:10px 0 4px;">
+                </div>
+                <div id="plateDesc" style="font-size:14px;color:#888;margin-bottom:8px;"></div>
+                <div class="score-bar">
+                    <div class="score-item">
+                        <div class="score-num" id="fryScore">⭐⭐⭐</div>
+                        <div class="score-lbl">Fritura</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-num" id="toppingScore">🧴</div>
+                        <div class="score-lbl">Aderezos</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-num" id="totalScore">0</div>
+                        <div class="score-lbl">Puntos</div>
+                    </div>
+                </div>
+            </div>
+            <button class="restart-btn" onclick="restart()">🔄 Hacer otra salchipapa</button>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            ingredients: {}, cutItems: {}, fryScore: 0, toppings: [],
+            tries: 3, running: false, animId: null, barVal: 0, dir: 1, speed: 0.8, done: false
+        };
+        let cutCount = 0, toppingCount = 0;
+        const needed = ['papa', 'salchicha', 'aceite', 'sal'];
+
+        function goTo(n) {
+            document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+            document.getElementById('scene' + n).classList.add('active');
+            document.getElementById('stepBadge').textContent = 'Paso ' + n + '/5';
+            document.getElementById('progressFill').style.width = (n * 20) + '%';
+            if (n === 3) initFry();
+            if (n === 5) showResult();
+        }
+
+        function addIngredient(key, label) {
+            if (state.ingredients[key]) return;
+            state.ingredients[key] = true;
+            const basket = document.getElementById('basketArea');
+            const empty = document.getElementById('emptyBasket');
+            if (empty) empty.style.display = 'none';
+            const el = document.createElement('span');
+            el.style.cssText = 'background:#FFF3E8;border:1.5px solid #FFB87A;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;color:#B05500;';
+            el.textContent = label;
+            basket.appendChild(el);
+            const count = Object.keys(state.ingredients).filter(k => needed.includes(k)).length;
+            document.getElementById('s1hint').textContent = count + '/4 ingredientes seleccionados';
+            if (count >= 4) {
+                document.getElementById('nextBtn1').disabled = false;
+                document.getElementById('s1hint').textContent = '¡Tienes todo lo necesario!';
+            }
+            document.querySelectorAll('#scene1 .ingredient-btn').forEach(b => {
+                if (b.textContent.trim().includes(label.split(' ').slice(1).join(' '))) b.classList.add('used');
+            });
+        }
+
+        function wrongIngredient(btn) {
+            btn.style.background = '#FFE0E0';
+            btn.style.borderColor = '#FF6B6B';
+            setTimeout(() => { btn.style.background = ''; btn.style.borderColor = ''; }, 600);
+        }
+
+        function cutItem(btn, key, orig, cut) {
+            if (state.cutItems[key]) return;
+            state.cutItems[key] = true;
+            btn.classList.add('used');
+            const board = document.getElementById('cuttingBoard');
+            const empty = document.getElementById('emptyBoard');
+            if (empty && empty.parentNode === board) board.removeChild(empty);
+            for (let i = 0; i < 4; i++) {
+                const el = document.createElement('span');
+                el.className = 'food-item';
+                el.style.animationDelay = (i * 0.06) + 's';
+                el.textContent = cut;
+                board.appendChild(el);
+            }
+            cutCount++;
+            if (cutCount >= 2) {
+                document.getElementById('nextBtn2').disabled = false;
+                document.getElementById('s2hint').textContent = '¡Listo! Todo cortado perfectamente.';
+            }
+        }
+
+        function initFry() {
+            if (state.done) return;
+            state.tries = 3; state.fryScore = 0; state.running = false; state.barVal = 0; state.dir = 1;
+            document.getElementById('triesLeft').textContent = 3;
+            document.getElementById('fryResult').textContent = '';
+            document.getElementById('fryBtn').textContent = '▶ Comenzar';
+            document.getElementById('fryBtn').disabled = false;
+            document.getElementById('nextBtn3').disabled = true;
+            render();
+        }
+
+        function render() {
+            const fill = document.getElementById('fryBarFill');
+            const pct = state.barVal;
+            let color = '#FF6B35';
+            if (pct > 55 && pct < 77) color = '#00C851';
+            else if (pct > 40 && pct < 90) color = '#FFB87A';
+            else if (pct > 85) color = '#FF3B3B';
+            fill.style.width = pct + '%';
+            fill.style.background = color;
+        }
+
+        function startOrStop() {
+            if (state.done) return;
+            if (!state.running) {
+                state.running = true;
+                document.getElementById('fryBtn').textContent = '⏹ ¡Parar!';
+                animate();
+            } else { stop(); }
+        }
+
+        function animate() {
+            if (!state.running) return;
+            state.barVal += state.dir * state.speed;
+            if (state.barVal >= 100) { state.barVal = 100; state.dir = -1; }
+            if (state.barVal <= 0) { state.barVal = 0; state.dir = 1; }
+            render();
+            state.animId = requestAnimationFrame(animate);
+        }
+
+        function stop() {
+            state.running = false;
+            cancelAnimationFrame(state.animId);
+            const v = state.barVal;
+            let msg = '', pts = 0;
+            if (v >= 55 && v <= 77) { msg = '🟢 ¡Perfecto! Doradas y crujientes'; pts = 3; state.done = true; }
+            else if (v >= 40 && v <= 55) { msg = '🟡 Casi... un poco crudas por dentro'; pts = 2; }
+            else if (v >= 77 && v <= 88) { msg = '🟡 Un poquito quemadas, pero comibles'; pts = 1; }
+            else { msg = '🔴 ¡Ups! Muy crudas o muy quemadas'; pts = 0; }
+            state.fryScore = Math.max(state.fryScore, pts);
+            document.getElementById('fryResult').textContent = msg;
+            state.tries--;
+            document.getElementById('triesLeft').textContent = state.tries;
+            document.getElementById('fryBtn').textContent = '▶ Reintentar';
+            if (state.done || state.tries <= 0) {
+                state.done = true;
+                document.getElementById('fryBtn').disabled = true;
+                document.getElementById('nextBtn3').disabled = false;
+                if (state.tries <= 0 && state.fryScore === 0) state.fryScore = 1;
+            }
+        }
+
+        function addTopping(btn, emoji, name) {
+            if (btn.classList.contains('selected')) return;
+            btn.classList.add('selected');
+            const badge = document.createElement('div');
+            badge.className = 'topping-badge';
+            badge.textContent = '✓';
+            btn.appendChild(badge);
+            state.toppings.push(emoji);
+            toppingCount++;
+            document.getElementById('toppingCount').textContent = toppingCount;
+            const plate = document.getElementById('plate4');
+            const el = document.createElement('span');
+            el.style.cssText = 'font-size:28px;animation:pop 0.3s ease;display:inline-block;';
+            el.textContent = emoji;
+            plate.appendChild(el);
+        }
+
+        function showResult() {
+            const stars = ['⭐', '⭐⭐', '⭐⭐⭐'];
+            document.getElementById('fryScore').textContent = stars[state.fryScore - 1] || '💀';
+            document.getElementById('toppingScore').textContent = state.toppings.join('') || '🧂';
+            const pts = (state.fryScore * 30) + (Math.min(state.toppings.length, 4) * 10);
+            document.getElementById('totalScore').textContent = pts;
+            const plate = document.getElementById('finalPlate');
+            plate.textContent = '';
+            ['🍟', '🍡', '🌭'].concat(state.toppings.slice(0, 3)).forEach((e, i) => {
+                const el = document.createElement('span');
+                el.style.cssText = 'font-size:32px;animation:pop 0.3s ease;display:inline-block;animation-delay:' + (i * 0.1) + 's;';
+                el.textContent = e;
+                plate.appendChild(el);
+            });
+            const names = ['Salchipapa corrientita', 'Salchipapa rica', 'Salchipapa top', '¡La mejor salchipapa de Cartagena!'];
+            const descs = ['¡Pa\'la barriga! 😄', 'Está sabrosa, ¡buen trabajo!', '¡Eso sí sabe rico! 🔥', '¡Nivel maestro! Que la disfrutes 🏆'];
+            const idx = Math.min(Math.floor(pts / 30), 3);
+            document.getElementById('plateName').textContent = names[idx];
+            document.getElementById('plateDesc').textContent = descs[idx];
+        }
+
+        function restart() {
+            state = { ingredients: {}, cutItems: {}, fryScore: 0, toppings: [], tries: 3, running: false, animId: null, barVal: 0, dir: 1, speed: 0.8, done: false };
+            cutCount = 0; toppingCount = 0;
+            document.getElementById('basketArea').innerHTML = '<span style="color:#ccc;font-size:13px;" id="emptyBasket">¡Elige 4 ingredientes clave!</span>';
+            document.getElementById('s1hint').textContent = 'Necesitas 4 ingredientes principales';
+            document.getElementById('nextBtn1').disabled = true;
+            document.querySelectorAll('#scene1 .ingredient-btn').forEach(b => b.classList.remove('used'));
+            document.getElementById('cuttingBoard').innerHTML = '<span style="color:#9a7050;font-size:12px;" id="emptyBoard">Haz clic en los ingredientes para cortarlos</span>';
+            document.getElementById('nextBtn2').disabled = true;
+            document.getElementById('s2hint').textContent = 'Corta las papas en bastones y las salchichas en rodajas';
+            document.getElementById('cutPapa').classList.remove('used');
+            document.getElementById('cutSalchicha').classList.remove('used');
+            document.getElementById('plate4').innerHTML = '🍟🌭';
+            document.querySelectorAll('.topping-btn').forEach(b => { b.classList.remove('selected'); const badge = b.querySelector('.topping-badge'); if (badge) b.removeChild(badge); });
+            document.getElementById('toppingCount').textContent = 0;
+            goTo(1);
+        }
+    </script>
+</body>
+
+</html>
